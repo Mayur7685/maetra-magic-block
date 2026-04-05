@@ -23,12 +23,8 @@ import { AnchorProvider, Program, Idl } from "@coral-xyz/anchor";
 import {
   getErConnection,
   DELEGATION_PROGRAM_ID,
-  PERMISSION_PROGRAM_ID,
   TEE_VALIDATOR,
   TEE_RPC_URL,
-  permissionPdaFromAccount,
-  AUTHORITY_FLAG,
-  TX_LOGS_FLAG,
   getAuthToken,
 } from "@/lib/per-client";
 import {
@@ -55,16 +51,6 @@ export const Vertical = {
 export type VerticalValue = (typeof Vertical)[keyof typeof Vertical];
 
 // ── Anchor discriminators (sha256("global:<name>")[0..8]) ────────────────────
-
-// maetra_trust
-const DISC_INIT_VAULT              = Buffer.from([77, 79, 85, 150, 33, 217, 52, 106]);
-const DISC_CREATE_VAULT_PERMISSION = Buffer.from([95, 121, 57, 77, 190, 80, 103, 198]);
-const DISC_DELEGATE_VAULT          = Buffer.from([166, 89, 17, 247, 90, 45, 115, 224]);
-const DISC_INIT_LEADERBOARD        = Buffer.from([70, 179, 5, 151, 152, 16, 47, 15]);
-const DISC_DELEGATE_LEADERBOARD    = Buffer.from([80, 13, 133, 118, 196, 123, 45, 102]);
-const DISC_SUBMIT_PERFORMANCE      = Buffer.from([117, 17, 37, 108, 0, 28, 78, 243]);
-const DISC_OPT_INTO_LEADERBOARD    = Buffer.from([214, 171, 14, 102, 167, 23, 38, 106]);
-const DISC_UNDELEGATE_ALL          = Buffer.from([85, 123, 97, 145, 66, 22, 252, 69]);
 
 // maetra_subscription
 const DISC_SET_PRICE             = Buffer.from([16, 19, 182, 8, 149, 83, 72, 181]);
@@ -292,47 +278,6 @@ export function useMaetraPrograms() {
   // ── Permission Program (TEE access control) ──────────────────────────────
 
   /**
-   * Create a Permission on the PerformanceVault PDA restricting read access
-   * inside the TEE to the trader's wallet only.
-   *
-   * This calls the `create_vault_permission` Rust instruction which uses
-   * invoke_signed (vault PDA signs via CPI) — cannot be done client-side.
-   * Must be called BEFORE delegateVault.
-   */
-  async function createVaultPermission(vertical: VerticalValue): Promise<string> {
-    if (!publicKey) throw new Error("Wallet not connected");
-    const [vaultPda] = derivePerformanceVaultPDA(publicKey, vertical);
-    const permissionPda = permissionPdaFromAccount(vaultPda);
-
-    // Idempotent — skip if permission already exists
-    if (await connection.getAccountInfo(permissionPda)) return "";
-
-    // Borsh-encode Option<Vec<Member>> = Some([{ flags, pubkey: trader }])
-    const flags = AUTHORITY_FLAG | TX_LOGS_FLAG;
-    const memberBytes = Buffer.alloc(33);
-    memberBytes.writeUInt8(flags, 0);
-    publicKey.toBuffer().copy(memberBytes, 1);
-    const membersData = Buffer.concat([
-      Buffer.from([1]),           // Option::Some
-      Buffer.from([1, 0, 0, 0]), // vec length = 1 (u32 LE)
-      memberBytes,                // Member { flags, pubkey }
-    ]);
-
-    const data = Buffer.concat([DISC_CREATE_VAULT_PERMISSION, encodeU8(vertical), membersData]);
-    const ix = new TransactionInstruction({
-      programId: TRUST_PROGRAM_ID,
-      keys: [
-        { pubkey: publicKey,               isSigner: true,  isWritable: true },
-        { pubkey: vaultPda,                isSigner: false, isWritable: false },
-        { pubkey: permissionPda,           isSigner: false, isWritable: true },
-        { pubkey: PERMISSION_PROGRAM_ID,   isSigner: false, isWritable: false },
-        { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
-      ],
-      data,
-    });
-    return sendAndConfirm(new Transaction().add(ix));
-  }
-
   // ── One-time setup: init + delegate ScoreAccount ────────────────────────
 
   /**
