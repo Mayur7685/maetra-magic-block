@@ -1,0 +1,310 @@
+{
+  "address": "4FWTj2pzRW1Nnh6Ez8eW5gyZ9K5rrXfYh1R15qNdVX66",
+  "metadata": {
+    "name": "maetra_content",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "publish_content",
+      "docs": [
+        "Publish an encrypted content blob's hash on-chain.",
+        "",
+        "The encrypted blob lives in PostgreSQL. Only its keccak256 hash is",
+        "stored here for tamper-proof timestamping. The assigned post_id is",
+        "emitted via ContentPublished (read from transaction logs)."
+      ],
+      "discriminator": [
+        41,
+        221,
+        254,
+        187,
+        108,
+        89,
+        149,
+        156
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "post_counter",
+          "docs": [
+            "Per-creator sequential post counter.",
+            "PDA seeds: [\"post_counter\", creator]"
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  116,
+                  95,
+                  99,
+                  111,
+                  117,
+                  110,
+                  116,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "content_record",
+          "docs": [
+            "The content record for this specific post.",
+            "PDA seeds: [\"content\", creator, &current_count_le_bytes]",
+            "Client must read post_counter.count before building the tx to derive this address."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  116,
+                  101,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "account",
+                "path": "post_counter.count",
+                "account": "CreatorPostCounter"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "content_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "verify_content",
+      "docs": [
+        "Verify that a ContentRecord's stored hash matches the provided hash.",
+        "Reverts with HashMismatch if not — useful for tamper detection."
+      ],
+      "discriminator": [
+        198,
+        207,
+        231,
+        109,
+        47,
+        79,
+        104,
+        127
+      ],
+      "accounts": [
+        {
+          "name": "content_record"
+        }
+      ],
+      "args": [
+        {
+          "name": "expected_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "ContentRecord",
+      "discriminator": [
+        22,
+        30,
+        119,
+        161,
+        251,
+        124,
+        237,
+        60
+      ]
+    },
+    {
+      "name": "CreatorPostCounter",
+      "discriminator": [
+        16,
+        177,
+        253,
+        0,
+        147,
+        53,
+        226,
+        120
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "ContentPublished",
+      "discriminator": [
+        0,
+        209,
+        55,
+        24,
+        21,
+        127,
+        152,
+        156
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "HashMismatch",
+      "msg": "Stored hash does not match provided hash"
+    },
+    {
+      "code": 6001,
+      "name": "Overflow",
+      "msg": "Post ID counter overflow"
+    }
+  ],
+  "types": [
+    {
+      "name": "ContentPublished",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post_id",
+            "type": "u64"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "content_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ContentRecord",
+      "docs": [
+        "Stores the keccak256 hash of one encrypted post blob.",
+        "The blob itself lives in PostgreSQL — only this fingerprint is on-chain."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "post_id",
+            "docs": [
+              "Sequential ID for this creator (derived from CreatorPostCounter)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "creator",
+            "docs": [
+              "The creator's wallet pubkey."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "content_hash",
+            "docs": [
+              "keccak256(AES-GCM ciphertext) — tamper-proof timestamp anchor."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "created_at",
+            "docs": [
+              "Unix timestamp of publication (seconds)."
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreatorPostCounter",
+      "docs": [
+        "Tracks how many posts a creator has published.",
+        "Used to derive ContentRecord PDAs sequentially."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "docs": [
+              "The creator's pubkey (set on first publish)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "count",
+            "docs": [
+              "Next post_id to assign. Also used as the ContentRecord PDA seed."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ]
+}

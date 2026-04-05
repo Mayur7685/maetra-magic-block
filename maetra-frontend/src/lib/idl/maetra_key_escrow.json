@@ -1,0 +1,411 @@
+{
+  "address": "GpeoeAd2RrAEhqxaHSn4jdey7sqYxjuaNYKN1fxdqwWH",
+  "metadata": {
+    "name": "maetra_key_escrow",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "init_escrow",
+      "docs": [
+        "One-time initialisation of the CreatorKeyEscrow PDA.",
+        "Call once per creator. Follow with set_ecdh_pub."
+      ],
+      "discriminator": [
+        70,
+        46,
+        40,
+        23,
+        6,
+        11,
+        81,
+        139
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "creator_key_escrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  107,
+                  101,
+                  121,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "record_cek_grant",
+      "docs": [
+        "Record that a CEK grant was issued for a subscriber (blind_id only).",
+        "Optional — use for tamper-proof audit trails without on-chain CEK storage."
+      ],
+      "discriminator": [
+        145,
+        103,
+        37,
+        8,
+        238,
+        9,
+        150,
+        92
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "creator_key_escrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  107,
+                  101,
+                  121,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "cek_grant_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  101,
+                  107,
+                  95,
+                  103,
+                  114,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "arg",
+                "path": "blind_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "blind_id",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_ecdh_pub",
+      "docs": [
+        "Set or update the creator's ECDH P-256 public key.",
+        "Can be called multiple times (key rotation).",
+        "`ecdh_pub`: 65-byte uncompressed P-256 point (0x04 || x || y)."
+      ],
+      "discriminator": [
+        94,
+        179,
+        104,
+        175,
+        81,
+        138,
+        38,
+        137
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "creator_key_escrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  107,
+                  101,
+                  121,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "ecdh_pub",
+          "type": {
+            "array": [
+              "u8",
+              65
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "CekGrantRecord",
+      "discriminator": [
+        58,
+        224,
+        57,
+        80,
+        99,
+        10,
+        140,
+        179
+      ]
+    },
+    {
+      "name": "CreatorKeyEscrow",
+      "discriminator": [
+        225,
+        109,
+        154,
+        50,
+        250,
+        39,
+        151,
+        76
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "CekGrantIssued",
+      "discriminator": [
+        29,
+        25,
+        227,
+        165,
+        81,
+        118,
+        150,
+        25
+      ]
+    },
+    {
+      "name": "EcdhPubRegistered",
+      "discriminator": [
+        24,
+        202,
+        147,
+        160,
+        172,
+        155,
+        161,
+        117
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "InvalidEcdhPubFormat",
+      "msg": "ECDH public key must start with 0x04 (uncompressed P-256)"
+    },
+    {
+      "code": 6001,
+      "name": "EcdhPubNotSet",
+      "msg": "Creator ECDH public key has not been uploaded yet"
+    }
+  ],
+  "types": [
+    {
+      "name": "CekGrantIssued",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "blind_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CekGrantRecord",
+      "docs": [
+        "Optional on-chain audit record for a single CEK grant.",
+        "PDA seeds: [\"cek_grant\", creator, blind_id]"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "blind_id",
+            "docs": [
+              "blind_id = SHA-256(subscriber_pubkey || creator_pubkey || nonce)."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "granted_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreatorKeyEscrow",
+      "docs": [
+        "Root escrow account per creator.",
+        "PDA seeds: [\"key_escrow\", creator]"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator_ecdh_pub",
+            "docs": [
+              "ECDH P-256 public key, 65 bytes (04 || x || y uncompressed format)."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                65
+              ]
+            }
+          },
+          {
+            "name": "ecdh_pub_set",
+            "docs": [
+              "True once set_ecdh_pub has been called at least once."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "grant_count",
+            "docs": [
+              "Running count of CEK grants issued. Incremented by record_cek_grant."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "EcdhPubRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+# ── Dependencies ─────────────────────────────────────────────────────────────
+node_modules/
+
+# ── Vite build output ────────────────────────────────────────────────────────
+dist/
+dist-ssr/
+
+# ── TypeScript ────────────────────────────────────────────────────────────────
+*.tsbuildinfo
+
+# ── Environment — NEVER commit secrets ───────────────────────────────────────
+# VITE_BACKEND_URL, program IDs, RPC URLs
+.env
+.env.local
+.env.development
+.env.production
+.env.*.local
+!.env.example
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ── Vercel ───────────────────────────────────────────────────────────────────
+.vercel/
+
+# ── Coverage ─────────────────────────────────────────────────────────────────
+coverage/
+
+# ── OS ───────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Editor ───────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo

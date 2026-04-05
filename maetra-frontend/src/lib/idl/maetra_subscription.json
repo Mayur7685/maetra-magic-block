@@ -1,0 +1,686 @@
+{
+  "address": "CqQWXZjutderrjuk7b882crFAx4zddgXFzaHcif6BBMJ",
+  "metadata": {
+    "name": "maetra_subscription",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "delegate_config",
+      "docs": [
+        "Delegate the creator's SubscriptionConfig to the ephemeral rollup.",
+        "Call once after set_price. After this, all subscriber record_subscription",
+        "transactions should be sent to the ER endpoint — subscriber wallet stays",
+        "off the Solana base layer."
+      ],
+      "discriminator": [
+        11,
+        27,
+        17,
+        32,
+        94,
+        173,
+        196,
+        237
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "validator",
+          "optional": true
+        },
+        {
+          "name": "buffer_subscription_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "subscription_config"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                175,
+                215,
+                4,
+                79,
+                51,
+                6,
+                87,
+                109,
+                86,
+                210,
+                62,
+                133,
+                98,
+                179,
+                144,
+                65,
+                31,
+                250,
+                80,
+                59,
+                237,
+                43,
+                207,
+                64,
+                45,
+                153,
+                249,
+                105,
+                128,
+                145,
+                210,
+                97
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_subscription_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "subscription_config"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_subscription_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "subscription_config"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "subscription_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  117,
+                  98,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_program",
+          "address": "CqQWXZjutderrjuk7b882crFAx4zddgXFzaHcif6BBMJ"
+        },
+        {
+          "name": "delegation_program",
+          "address": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "process_undelegation",
+      "discriminator": [
+        196,
+        28,
+        41,
+        206,
+        48,
+        37,
+        51,
+        167
+      ],
+      "accounts": [
+        {
+          "name": "base_account",
+          "writable": true
+        },
+        {
+          "name": "buffer"
+        },
+        {
+          "name": "payer",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "account_seeds",
+          "type": {
+            "vec": "bytes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "record_subscription",
+      "docs": [
+        "Record a subscription on-chain using only the blind_id.",
+        "",
+        "Send this transaction to the ER RPC endpoint (not Solana base layer).",
+        "The subscriber wallet will only appear in the ephemeral rollup.",
+        "",
+        "blind_id = SHA-256(subscriber_pubkey || creator_pubkey || nonce)"
+      ],
+      "discriminator": [
+        220,
+        114,
+        178,
+        155,
+        208,
+        163,
+        183,
+        1
+      ],
+      "accounts": [
+        {
+          "name": "subscriber",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "creator_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  117,
+                  98,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator_config.creator",
+                "account": "SubscriptionConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "subscription_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  117,
+                  98,
+                  95,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator_config.creator",
+                "account": "SubscriptionConfig"
+              },
+              {
+                "kind": "arg",
+                "path": "blind_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "blind_id",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "remove_subscription",
+      "docs": [
+        "Remove a subscription record. Decrements subscriber count.",
+        "Send to ER endpoint if config is delegated."
+      ],
+      "discriminator": [
+        115,
+        4,
+        5,
+        108,
+        220,
+        122,
+        181,
+        240
+      ],
+      "accounts": [
+        {
+          "name": "subscriber",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "creator_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  117,
+                  98,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator_config.creator",
+                "account": "SubscriptionConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "subscription_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  117,
+                  98,
+                  95,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator_config.creator",
+                "account": "SubscriptionConfig"
+              },
+              {
+                "kind": "arg",
+                "path": "blind_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "_blind_id",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_price",
+      "docs": [
+        "Set or update the creator's subscription price.",
+        "Also initialises the SubscriptionConfig if it doesn't exist yet."
+      ],
+      "discriminator": [
+        16,
+        19,
+        182,
+        8,
+        149,
+        83,
+        72,
+        181
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "subscription_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  117,
+                  98,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "price_usdc",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "SubscriptionConfig",
+      "discriminator": [
+        4,
+        195,
+        89,
+        89,
+        82,
+        60,
+        44,
+        175
+      ]
+    },
+    {
+      "name": "SubscriptionRecord",
+      "discriminator": [
+        76,
+        229,
+        85,
+        224,
+        137,
+        37,
+        156,
+        88
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "SubscriptionRecorded",
+      "discriminator": [
+        208,
+        79,
+        71,
+        141,
+        121,
+        228,
+        145,
+        88
+      ]
+    },
+    {
+      "name": "SubscriptionRemoved",
+      "discriminator": [
+        33,
+        70,
+        221,
+        57,
+        250,
+        214,
+        166,
+        52
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "AlreadyInactive",
+      "msg": "Subscription is already inactive"
+    }
+  ],
+  "types": [
+    {
+      "name": "SubscriptionConfig",
+      "docs": [
+        "PDA seeds: [\"sub_config\", creator]"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "price_usdc",
+            "type": "u64"
+          },
+          {
+            "name": "subscriber_count",
+            "type": "u64"
+          },
+          {
+            "name": "payment_destination",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SubscriptionRecord",
+      "docs": [
+        "PDA seeds: [\"sub_record\", creator, blind_id]"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "blind_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "subscribed_at",
+            "type": "i64"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SubscriptionRecorded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "blind_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SubscriptionRemoved",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "blind_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    }
+  ]
+}

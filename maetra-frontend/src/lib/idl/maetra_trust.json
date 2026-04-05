@@ -1,0 +1,394 @@
+{
+  "address": "3K12xDms8GZ93gBgKZs1Msijwj3xPNkn1zCNkz8md8bX",
+  "metadata": {
+    "name": "maetra_trust",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "compute_and_publish",
+      "docs": [
+        "3. Compute score from raw inputs in TEE, then commit ONLY the score to base layer.",
+        "Raw inputs (i1–i5) are instruction args — they're processed privately inside",
+        "Intel TDX and never written to any on-chain account."
+      ],
+      "discriminator": [
+        184,
+        41,
+        103,
+        52,
+        93,
+        179,
+        86,
+        189
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "score_account",
+          "writable": true
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "vertical",
+          "type": "u8"
+        },
+        {
+          "name": "i1",
+          "type": "u32"
+        },
+        {
+          "name": "i2",
+          "type": "u32"
+        },
+        {
+          "name": "i3",
+          "type": "u32"
+        },
+        {
+          "name": "i4",
+          "type": "u32"
+        },
+        {
+          "name": "i5",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "delegate_score",
+      "docs": [
+        "2. Delegate ScoreAccount to TEE validator (one-time per trader+vertical).",
+        "Uses the #[delegate] pattern from docs — Anchor resolves all PDAs automatically.",
+        "After this, compute_and_publish runs inside Intel TDX."
+      ],
+      "discriminator": [
+        207,
+        127,
+        23,
+        218,
+        167,
+        227,
+        50,
+        204
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "buffer_score_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "score_account"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                34,
+                83,
+                221,
+                209,
+                19,
+                144,
+                174,
+                27,
+                120,
+                89,
+                64,
+                104,
+                162,
+                157,
+                248,
+                102,
+                4,
+                108,
+                153,
+                1,
+                136,
+                217,
+                106,
+                25,
+                149,
+                130,
+                74,
+                85,
+                4,
+                159,
+                214,
+                78
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_score_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "score_account"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_score_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "score_account"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "score_account",
+          "writable": true
+        },
+        {
+          "name": "validator",
+          "optional": true
+        },
+        {
+          "name": "owner_program",
+          "address": "3K12xDms8GZ93gBgKZs1Msijwj3xPNkn1zCNkz8md8bX"
+        },
+        {
+          "name": "delegation_program",
+          "address": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "vertical",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "init_score",
+      "docs": [
+        "1. Initialize a ScoreAccount on base layer (once per trader+vertical)."
+      ],
+      "discriminator": [
+        69,
+        139,
+        132,
+        1,
+        8,
+        216,
+        147,
+        149
+      ],
+      "accounts": [
+        {
+          "name": "trader",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "score_account",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "vertical",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "process_undelegation",
+      "discriminator": [
+        196,
+        28,
+        41,
+        206,
+        48,
+        37,
+        51,
+        167
+      ],
+      "accounts": [
+        {
+          "name": "base_account",
+          "writable": true
+        },
+        {
+          "name": "buffer"
+        },
+        {
+          "name": "payer",
+          "writable": true
+        },
+        {
+          "name": "system_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "account_seeds",
+          "type": {
+            "vec": "bytes"
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "ScoreAccount",
+      "discriminator": [
+        97,
+        121,
+        23,
+        147,
+        120,
+        45,
+        149,
+        84
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "WrongTrader",
+      "msg": "Score account does not belong to this trader."
+    }
+  ],
+  "types": [
+    {
+      "name": "ScoreAccount",
+      "docs": [
+        "Public score committed to base layer. PDA: [\"score\", trader, &[vertical]]"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trader",
+            "type": "pubkey"
+          },
+          {
+            "name": "vertical",
+            "type": "u8"
+          },
+          {
+            "name": "score",
+            "type": "u32"
+          },
+          {
+            "name": "secondary",
+            "type": "u32"
+          },
+          {
+            "name": "weight_class",
+            "type": "u8"
+          },
+          {
+            "name": "opted_in",
+            "type": "bool"
+          },
+          {
+            "name": "last_updated",
+            "type": "i64"
+          }
+        ]
+      }
+    }
+  ]
+}
