@@ -1,0 +1,190 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Vertical {
+  TRADING
+  DEFI_YIELD
+  PREDICTION
+}
+
+model User {
+  id                   String    @id @default(uuid())
+  email                String    @unique
+  passwordHash         String    @map("password_hash")
+  role                 String    @default("SUBSCRIBER") // "CREATOR" | "SUBSCRIBER"
+  solanaAddress        String?   @unique @map("solana_address")  // Solana wallet pubkey (base58)
+  username             String?   @unique
+  displayName          String?   @map("display_name")
+  bio                  String?
+  xHandle              String?   @map("x_handle")
+  subscriptionPriceUsdc BigInt   @default(0) @map("subscription_price_usdc") // USDC micro-units (6 decimals)
+  publicKey            String?   @map("public_key")             // ECDH P-256 public key (JWK JSON)
+  encryptedPrivateKey  String?   @map("encrypted_private_key")  // Private key AES-encrypted with user's password
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  posts                Post[]
+  performanceCache     PerformanceCache[]
+  exchangeConnections  ExchangeConnection[]
+  // Subscription: creator side only — no subscriber FK (blind_id scheme)
+  creatorSubscriptions Subscription[]       @relation("creator")
+  contentKeys          CreatorContentKey[]
+  // Multi-vertical
+  dataSources          DataSource[]
+  verticalMetrics      VerticalMetrics[]
+  leaderboardEntries   LeaderboardEntry[]
+
+  @@map("users")
+}
+
+model PerformanceCache {
+  userId           String   @map("user_id")
+  period           String   // 24H, 7D, 30D, ALL
+  winRate          Decimal? @map("win_rate") @db.Decimal(5, 2)
+  winStreak        Int?     @map("win_streak")
+  trustScore       Decimal? @map("trust_score") @db.Decimal(5, 2)
+  tradeCount       Int?     @map("trade_count")
+  positionsOpened  Int?     @map("positions_opened")
+  positionsClosed  Int?     @map("positions_closed")
+  weightClass      String?  @map("weight_class") // Lightweight, Middleweight, Heavyweight
+  lastVerifiedAt   DateTime? @map("last_verified_at")
+  onChainTxSig     String?  @map("on_chain_tx_sig") // Solana tx signature of PER submission
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, period])
+  @@map("performance_cache")
+}
+
+model Post {
+  id               String   @id @default(uuid())
+  creatorId        String   @map("creator_id")
+  title            String?
+  contentEncrypted String?  @map("content_encrypted") // AES-256-GCM ciphertext, base64
+  contentHash      String?  @map("content_hash")      // keccak256(ciphertext) — published on-chain
+  chainPostId      String?  @map("chain_post_id")     // on-chain post_id from ContentRecord
+  txSig            String?  @map("tx_sig")             // Solana tx signature of publish_content
+  publishedAt      DateTime @default(now()) @map("published_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@map("posts")
+}
+
+/// Subscription record — PRIVACY CRITICAL.
+/// subscriberId FK is intentionally absent.
+/// The backend cannot map a subscription to a user account.
+/// Only blind_id (SHA-256 hash) is stored; the nonce lives only in
+/// the subscriber's browser localStorage.
+model Subscription {
+  id        String   @id @default(uuid())
+  /// blind_id = base64(SHA-256(subscriber_pubkey || creator_pubkey || nonce))
+  /// Never a wallet address.
+  blindId           String   @map("blind_id")
+  creatorId         String   @map("creator_id")
+  status            String   @default("active") // active, expired, cancelled
+  priceUsdc         BigInt?  @map("price_usdc")
+  startedAt         DateTime @default(now()) @map("started_at")
+  expiresAt         DateTime? @map("expires_at")
+  txSig             String?  @map("tx_sig") // Solana tx signature of subscribe instruction
+  /// Subscriber's ECDH P-256 public key (JWK JSON string).
+  /// Stored here so the creator can wrap the CEK for this subscriber.
+  /// Not a wallet address — cannot be linked back to a wallet without the nonce.
+  subscriberEcdhPub String?  @map("subscriber_ecdh_pub")
+  /// CEK wrapped for this subscriber using ECDH(creator_priv, subscriber_ecdh_pub).
+  /// Only set after the creator grants access.
+  encryptedCek      String?  @map("encrypted_cek")
+
+  creator User @relation("creator", fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@unique([blindId, creatorId])
+  @@index([creatorId])
+  @@map("subscriptions")
+}
+
+model CreatorContentKey {
+  creatorId     String   @id @map("creator_id")
+  encryptedCek  String   @map("encrypted_cek")
+  ecdhPubKey    String?  @map("ecdh_pub_key") // creator's ECDH P-256 public key (JWK)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@map("creator_content_keys")
+}
+
+model ExchangeConnection {
+  id                String   @id @default(uuid())
+  userId            String   @map("user_id")
+  exchange          String   // hyperliquid, binance, bybit, okx, kamino, raydium, polymarket
+  identifierPubkey  String?  @map("identifier_pubkey") // wallet address for keyless sources
+  apiKeyEncrypted   String?  @map("api_key_encrypted")  // AES-encrypted with API_SECRET_ENCRYPTION_KEY
+  lastSyncedAt      DateTime? @map("last_synced_at")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("exchange_connections")
+}
+
+/// Connected data source per user per vertical.
+/// For keyless sources (Hyperliquid, Raydium, Polymarket) — identifier holds wallet address.
+/// For keyed sources (Binance, Bybit, OKX) — identifier holds API key; encryptedSecret holds secret.
+model DataSource {
+  id               String    @id @default(cuid())
+  userId           String    @map("user_id")
+  vertical         Vertical
+  sourceType       String    @map("source_type") // "hyperliquid" | "binance" | "bybit" | "okx" | "kamino" | "raydium" | "polymarket"
+  identifier       String    // wallet address OR api key
+  encryptedSecret  String?   @map("encrypted_secret") // AES-encrypted API secret (CEX only)
+  lastSyncAt       DateTime? @map("last_sync_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, vertical, sourceType])
+  @@map("data_sources")
+}
+
+/// Cached computed metrics per user per vertical. One row — overwritten on each sync.
+model VerticalMetrics {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  vertical    Vertical
+  metrics     Json      // TradingMetrics | YieldMetrics | PredictionMetrics JSON
+  computedAt  DateTime  @default(now()) @map("computed_at")
+  submittedAt DateTime? @map("submitted_at") // set after on-chain submission
+  onChainTx   String?   @map("on_chain_tx")  // Solana tx signature
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, vertical])
+  @@map("vertical_metrics")
+}
+
+/// Public leaderboard entry — created after user opts in and tx is confirmed.
+model LeaderboardEntry {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  username    String
+  vertical    Vertical
+  score       Float     // TrustScore / YieldScore / OracleScore
+  scoreDetail Json      @map("score_detail")  // breakdown shown on profile
+  weightClass Int       @map("weight_class")  // 0=Lightweight 1=Middleweight 2=Heavyweight
+  rank        Int?
+  period      String    @default("30D")
+  publishedAt DateTime  @default(now()) @map("published_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, vertical, period])
+  @@index([vertical, score])
+  @@map("leaderboard_entries")
+}
